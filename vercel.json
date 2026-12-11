@@ -1,0 +1,14 @@
+{
+  "functions": {
+    "api/*.ts": {
+      "includeFiles": "public/geo/regions-meta.json",
+      "maxDuration": 30
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/((?!api/|assets/|geo/|icons/|sw\\.js|workbox-.*|manifest\\.webmanifest).*)",
+      "destination": "/index.html"
+    }
+  ]
+}
