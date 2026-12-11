@@ -1,16 +1,16 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { clearCache } from '../lib/cache.ts'
-import { fetchAirQuality, fetchKmaLiveWeather, fetchKmaWarnings } from '../lib/datagokr.ts'
-import { getAllApiKeyStatuses } from '../lib/env.ts'
+import { clearCache } from '../lib/cache.js'
+import { fetchAirQuality, fetchKmaLiveWeather, fetchKmaWarnings } from '../lib/datagokr.js'
+import { getAllApiKeyStatuses } from '../lib/env.js'
 import {
   fetchKosisAgePyramid,
   fetchKosisDynamicTable,
   fetchKosisELocalCatalog,
   fetchKosisIndicator,
-} from '../lib/kosis.ts'
-import { KOSIS_INDICATORS } from '../lib/kosis-catalog.ts'
-import { fetchLofinFiscalBundle } from '../lib/lofin365.ts'
-import { fetchDisasterMessages } from '../lib/safetydata.ts'
+} from '../lib/kosis.js'
+import { KOSIS_INDICATORS } from '../lib/kosis-catalog.js'
+import { fetchLofinFiscalBundle } from '../lib/lofin365.js'
+import { fetchDisasterMessages } from '../lib/safetydata.js'
 
 export function sendJson(res: ServerResponse, statusCode: number, payload: unknown): void {
   res.statusCode = statusCode

@@ -3,7 +3,7 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
-import { dispatchApiRequest } from './server/handlers/router.ts'
+import { dispatchApiRequest } from './server/handlers/router.js'
 
 function localApiProxyPlugin(): Plugin {
   return {

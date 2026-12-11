@@ -1,6 +1,6 @@
-import { getCached, setCached } from './cache.ts'
-import { getApiKey } from './env.ts'
-import type { ApiEnvelope } from './kosis.ts'
+import { getCached, setCached } from './cache.js'
+import { getApiKey } from './env.js'
+import type { ApiEnvelope } from './kosis.js'
 
 export interface LofinBudgetRow {
   fiscalYear: string

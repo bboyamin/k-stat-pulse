@@ -1,4 +1,5 @@
 {
+  "regions": ["icn1"],
   "functions": {
     "api/*.ts": {
       "includeFiles": "public/geo/regions-meta.json",

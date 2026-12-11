@@ -1,13 +1,13 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { getCached, setCached } from './cache.ts'
-import { getApiKey, type ApiEnvKey } from './env.ts'
+import { getCached, setCached } from './cache.js'
+import { getApiKey, type ApiEnvKey } from './env.js'
 import {
   KOSIS_AGE_PYRAMID_SPEC,
   KOSIS_INDICATOR_MAP,
   type KosisIndicatorSpec,
-} from './kosis-catalog.ts'
+} from './kosis-catalog.js'
 
 export type ApiEnvelopeStatus = 'live' | 'not_configured' | 'error'
 
@@ -184,6 +184,7 @@ function loadRegionsMeta(): RegionsMetaFile {
   if (cachedRegionsMeta) return cachedRegionsMeta
   const candidates = [
     fileURLToPath(new URL('../../public/geo/regions-meta.json', import.meta.url)),
+    fileURLToPath(new URL('../public/geo/regions-meta.json', import.meta.url)),
     path.resolve(process.cwd(), 'public/geo/regions-meta.json'),
   ]
   for (const candidate of candidates) {

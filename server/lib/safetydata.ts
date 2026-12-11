@@ -1,7 +1,7 @@
-import { getCached, setCached } from './cache.ts'
-import { getApiKey, normalizeServiceKeyForQuery } from './env.ts'
-import { getKstTodayYmd } from './kma-grid.ts'
-import type { ApiEnvelope } from './kosis.ts'
+import { getCached, setCached } from './cache.js'
+import { getApiKey, normalizeServiceKeyForQuery } from './env.js'
+import { getKstTodayYmd } from './kma-grid.js'
+import type { ApiEnvelope } from './kosis.js'
 
 export interface DisasterMessageItem {
   serialNo: string
