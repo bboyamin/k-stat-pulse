@@ -16,12 +16,14 @@ import {
 import { KoreaChoroplethMap, type KoreaMapHandle } from '@/components/charts/KoreaChoroplethMap'
 import { TrendChart } from '@/components/charts/TrendChart'
 import { ApiStatusBanner } from '@/components/common/ApiStatusBanner'
+import { MetricInfoButton } from '@/components/common/MetricInfoSheet'
 import { NationalPositionBar } from '@/components/common/NationalPositionBar'
 import { SourceFootnote } from '@/components/common/SourceFootnote'
 import { GlassTabs } from '@/components/liquid-glass'
 import { toast } from '@/components/liquid-glass/glass-toast'
 import { useAppState } from '@/hooks/useAppState'
 import { downloadCsvWithBom, downloadDataUrlPng } from '@/lib/briefing'
+import { getIndicatorGuide } from '@/lib/indicator-guides'
 import { formatPeriodLabel, formatStatValue, INDICATORS, INDICATOR_MAP } from '@/lib/indicators'
 
 export function MapView() {
@@ -406,11 +408,22 @@ export function MapView() {
 
         <div className="mt-3 flex items-baseline justify-between rounded-xl bg-slate-50 px-3.5 py-3 dark:bg-slate-950/70">
           <div className="min-w-0">
-            <div className="truncate text-[11px] text-slate-500">
-              {indicatorLabel}
-              {subOptions.length > 1 && activeSubCode
-                ? ` · ${subOptions.find((o) => o.code === activeSubCode)?.label ?? ''}`
-                : ''}
+            <div className="flex items-center gap-1 text-[11px] text-slate-500">
+              <span className="truncate">
+                {indicatorLabel}
+                {subOptions.length > 1 && activeSubCode
+                  ? ` · ${subOptions.find((o) => o.code === activeSubCode)?.label ?? ''}`
+                  : ''}
+              </span>
+              <MetricInfoButton
+                guide={getIndicatorGuide({
+                  indicatorId,
+                  label: indicatorLabel,
+                  unit: indicatorUnit,
+                  agency: envelope?.source.agency,
+                  tableId: envelope?.source.tableId,
+                })}
+              />
             </div>
             {isLoading ? (
               <div className="mt-1 h-6 w-24 animate-pulse rounded bg-slate-200 dark:bg-slate-800" />

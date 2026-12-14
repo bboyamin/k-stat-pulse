@@ -13,6 +13,7 @@ import {
 import { TrendChart } from '@/components/charts/TrendChart'
 import { ApiStatusBanner } from '@/components/common/ApiStatusBanner'
 import { KpiCard } from '@/components/common/KpiCard'
+import { MetricInfoButton } from '@/components/common/MetricInfoSheet'
 import { SourceFootnote } from '@/components/common/SourceFootnote'
 import { GlassButton } from '@/components/liquid-glass'
 import { toast } from '@/components/liquid-glass/glass-toast'
@@ -23,6 +24,7 @@ import {
   findRegionRank,
   type BriefingKpiSnapshot,
 } from '@/lib/briefing'
+import { CONCEPT_GUIDES } from '@/lib/indicator-guides'
 import { INDICATOR_MAP } from '@/lib/indicators'
 
 export function BriefingView() {
@@ -287,9 +289,12 @@ export function BriefingView() {
       {/* Customizable Core Official KPI Cards + 162-Indicator Drawer Trigger */}
       <section className="space-y-2">
         <div className="flex items-center justify-between gap-2 px-0.5">
-          <h2 className="truncate text-[13px] font-bold text-slate-900 dark:text-white">
-            {pinnedRegion?.name ?? '용인시'} 핵심 국가승인통계
-          </h2>
+          <div className="flex min-w-0 items-center gap-1">
+            <h2 className="truncate text-[13px] font-bold text-slate-900 dark:text-white">
+              {pinnedRegion?.name ?? '용인시'} 핵심 국가승인통계
+            </h2>
+            <MetricInfoButton guide={CONCEPT_GUIDES.national_position} />
+          </div>
           <button
             type="button"
             onClick={() => openIndicatorDrawer('briefing')}

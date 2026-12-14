@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import { AgePyramidChart } from '@/components/charts/AgePyramidChart'
 import { ApiStatusBanner } from '@/components/common/ApiStatusBanner'
+import { MetricInfoButton } from '@/components/common/MetricInfoSheet'
 import { NationalPositionBar } from '@/components/common/NationalPositionBar'
 import { SourceFootnote } from '@/components/common/SourceFootnote'
 import { GlassTabs } from '@/components/liquid-glass'
@@ -17,6 +18,7 @@ import { toast } from '@/components/liquid-glass/glass-toast'
 import { useAppState } from '@/hooks/useAppState'
 import { fetchAgePyramidData, fetchLofinData } from '@/lib/api-client'
 import { downloadCsvWithBom } from '@/lib/briefing'
+import { CONCEPT_GUIDES, getIndicatorGuide } from '@/lib/indicator-guides'
 import {
   formatPeriodLabel,
   formatStatValue,
@@ -327,9 +329,12 @@ export function ThemePacksView() {
             <section className="rounded-2xl border border-slate-200/85 bg-white/95 p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900/95">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <h3 className="text-[13px] font-bold text-slate-900 dark:text-white">
-                    {pinnedRegion?.name ?? '기준 지자체'} 인구피라미드 & 소멸위험
-                  </h3>
+                  <div className="flex items-center gap-1">
+                    <h3 className="text-[13px] font-bold text-slate-900 dark:text-white">
+                      {pinnedRegion?.name ?? '기준 지자체'} 인구피라미드 & 소멸위험
+                    </h3>
+                    <MetricInfoButton guide={CONCEPT_GUIDES.extinction_risk} />
+                  </div>
                   <p className="mt-0.5 text-[11px] text-slate-500">
                     20~39세 여성 ÷ 65세 이상 공식 산식
                   </p>
@@ -380,9 +385,12 @@ export function ThemePacksView() {
             <section className="rounded-2xl border border-slate-200/85 bg-white/95 p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900/95">
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <h3 className="text-[13px] font-bold text-slate-900 dark:text-white">
-                    {pinnedRegion?.name ?? '기준 지자체'} 지방재정365 심화 예산
-                  </h3>
+                  <div className="flex items-center gap-1">
+                    <h3 className="text-[13px] font-bold text-slate-900 dark:text-white">
+                      {pinnedRegion?.name ?? '기준 지자체'} 지방재정365 심화 예산
+                    </h3>
+                    <MetricInfoButton guide={CONCEPT_GUIDES.lofin_fiscal} />
+                  </div>
                   <p className="mt-0.5 text-[10.5px] text-slate-400">
                     세출규모 · 1인당예산 · 재정수지 · 채무 · 일일집행
                   </p>
@@ -644,11 +652,22 @@ export function ThemePacksView() {
             {/* Pinned Municipality Full National Position Gauge */}
             {pinnedCanonical && (
               <div className="mt-3 space-y-2">
-                <div className="flex items-center justify-between px-0.5 text-xs">
-                  <span className="font-bold text-slate-900 dark:text-white">
-                    {pinnedCanonical.row.regionName} 위치
-                  </span>
-                  <span className="font-bold text-sky-700 tabular-nums dark:text-sky-300">
+                <div className="flex items-center justify-between gap-2 px-0.5 text-xs">
+                  <div className="flex min-w-0 items-center gap-1">
+                    <span className="truncate font-bold text-slate-900 dark:text-white">
+                      {indicatorLabel} · {pinnedCanonical.row.regionName}
+                    </span>
+                    <MetricInfoButton
+                      guide={getIndicatorGuide({
+                        indicatorId: activeIndicatorId,
+                        label: indicatorLabel,
+                        unit: indicatorUnit,
+                        agency: envelope?.source.agency,
+                        tableId: envelope?.source.tableId,
+                      })}
+                    />
+                  </div>
+                  <span className="shrink-0 font-bold text-sky-700 tabular-nums dark:text-sky-300">
                     {formatStatValue(pinnedCanonical.row.value, indicatorUnit, indicatorDecimals)}
                   </span>
                 </div>

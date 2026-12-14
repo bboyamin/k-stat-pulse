@@ -7,12 +7,14 @@ import {
   type RadarSeriesEntry,
 } from '@/components/charts/RadarCompareChart'
 import { ApiStatusBanner } from '@/components/common/ApiStatusBanner'
+import { MetricInfoButton } from '@/components/common/MetricInfoSheet'
 import { SourceFootnote } from '@/components/common/SourceFootnote'
 import { GlassButton } from '@/components/liquid-glass'
 import { GlassInput } from '@/components/liquid-glass/glass-input'
 import { toast } from '@/components/liquid-glass/glass-toast'
 import { useAppState } from '@/hooks/useAppState'
 import { copyTextToClipboard, downloadCsvWithBom, downloadDataUrlPng } from '@/lib/briefing'
+import { CONCEPT_GUIDES, getIndicatorGuide } from '@/lib/indicator-guides'
 import {
   formatPercentileBadge,
   formatPeriodLabel,
@@ -318,9 +320,12 @@ export function CompareView() {
 
       {/* Radar Chart Card */}
       <section className="rounded-2xl border border-slate-200/85 bg-white/95 p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900/95">
-        <h3 className="text-[13px] font-bold text-slate-900 dark:text-white">
-          다차원 상대 위치 레이더
-        </h3>
+        <div className="flex items-center gap-1">
+          <h3 className="text-[13px] font-bold text-slate-900 dark:text-white">
+            다차원 상대 위치 레이더
+          </h3>
+          <MetricInfoButton guide={CONCEPT_GUIDES.radar_compare} />
+        </div>
         <p className="mt-0.5 text-[11px] text-slate-400">전국 시군구 대비 0~100 정규화</p>
         <div className="mt-2">
           {radarAxes.length >= 3 ? (
@@ -374,10 +379,21 @@ export function CompareView() {
               key={id}
               className="rounded-2xl border border-slate-200/85 bg-white/95 p-3.5 shadow-xs dark:border-slate-800 dark:bg-slate-900/95"
             >
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="truncate text-xs font-bold text-slate-900 dark:text-white">
-                  {label}
-                </span>
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-1">
+                  <span className="truncate text-xs font-bold text-slate-900 dark:text-white">
+                    {label}
+                  </span>
+                  <MetricInfoButton
+                    guide={getIndicatorGuide({
+                      indicatorId: id,
+                      label,
+                      unit,
+                      agency: env?.source.agency,
+                      tableId: env?.source.tableId,
+                    })}
+                  />
+                </div>
                 <span className="shrink-0 text-[10.5px] text-slate-400 tabular-nums">
                   {loadingIndicators[id]
                     ? '불러오는 중…'
