@@ -154,24 +154,28 @@ export function MapView() {
     return regionsMeta.sidos.find((s) => s.name === activeName) ?? null
   }, [regionsMeta, activeName, mapLevel])
 
-  const handleExportPng = () => {
+  const handleExportPng = async () => {
     setExportOpen(false)
     const dataUrl = mapRef.current?.exportPng()
     if (!dataUrl) {
       toast.error('지도가 아직 준비되지 않았습니다')
       return
     }
-    downloadDataUrlPng(`전국지도_${indicatorShortLabel}_${mapLevel}.png`, dataUrl)
-    toast.success('보고서용 지도 PNG를 저장했습니다')
+    const outcome = await downloadDataUrlPng(`전국지도_${indicatorShortLabel}_${mapLevel}.png`, dataUrl)
+    if (outcome === 'downloaded') {
+      toast.success('지도 PNG 저장 완료', { description: '파일 앱(다운로드 폴더)에서 확인하세요.' })
+    } else if (outcome === 'shared') {
+      toast.success('지도 이미지 공유 완료')
+    }
   }
 
-  const handleExportCsv = () => {
+  const handleExportCsv = async () => {
     setExportOpen(false)
     if (rows.length === 0) {
       toast('내보낼 실데이터가 없습니다')
       return
     }
-    downloadCsvWithBom(
+    const outcome = await downloadCsvWithBom(
       `전국통계_${indicatorShortLabel}_${mapLevel}.csv`,
       [
         '순위',
@@ -184,7 +188,7 @@ export function MapView() {
         '기준시점',
       ],
       rows.map((r, idx) => [
-        idx + 1,
+        r.rank || idx + 1,
         r.percentileTop,
         r.regionCode,
         r.regionName,
@@ -194,7 +198,11 @@ export function MapView() {
         r.period,
       ]),
     )
-    toast.success('Excel 호환 CSV를 저장했습니다')
+    if (outcome === 'downloaded') {
+      toast.success('순위 CSV 저장 완료', { description: '파일 앱(다운로드 폴더)에서 확인하세요.' })
+    } else if (outcome === 'shared') {
+      toast.success('CSV 공유 완료')
+    }
   }
 
   const isSelectedSigungu = selectedRegionMeta !== null && 'fullName' in selectedRegionMeta

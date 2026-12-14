@@ -90,14 +90,54 @@ export function buildCivilServiceBriefingText(params: {
   return lines.join('\n')
 }
 
+export type ExportOutcome = 'shared' | 'downloaded' | 'cancelled'
+
+function isMobileShareDevice(): boolean {
+  if (typeof navigator === 'undefined') return false
+  return /iPhone|iPad|iPod|Android/i.test(navigator.userAgent)
+}
+
+async function saveOrShareFile(file: File): Promise<ExportOutcome> {
+  // On iPhone/Android (especially iOS Home Screen PWA), native Share Sheet lets users
+  // save directly to Photos, Files app, or send via KakaoTalk/AirDrop reliably.
+  if (
+    isMobileShareDevice() &&
+    typeof navigator !== 'undefined' &&
+    typeof navigator.share === 'function' &&
+    navigator.canShare?.({ files: [file] })
+  ) {
+    try {
+      await navigator.share({ files: [file], title: file.name })
+      return 'shared'
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        return 'cancelled'
+      }
+      // Fall through to standard download if share fails
+    }
+  }
+
+  const url = URL.createObjectURL(file)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = file.name
+  a.rel = 'noopener'
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  // Delay revoking Blob URL so Safari/mobile browsers finish reading the file
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
+  return 'downloaded'
+}
+
 /**
  * Exports rows as UTF-8 BOM CSV so Korean characters render accurately in Excel and Hangul.
  */
-export function downloadCsvWithBom(
+export async function downloadCsvWithBom(
   filename: string,
   headers: string[],
   rows: Array<Array<string | number | null | undefined>>,
-): void {
+): Promise<ExportOutcome> {
   const escapeCell = (val: string | number | null | undefined): string => {
     if (val === null || val === undefined) return ''
     const str = String(val)
@@ -112,15 +152,9 @@ export function downloadCsvWithBom(
     ...rows.map((r) => r.map(escapeCell).join(',')),
   ].join('\r\n')
 
-  const blob = new Blob(['\uFEFF' + csvBody], { type: 'text/csv;charset=utf-8;' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename.endsWith('.csv') ? filename : `${filename}.csv`
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  URL.revokeObjectURL(url)
+  const safeName = filename.endsWith('.csv') ? filename : `${filename}.csv`
+  const file = new File(['\uFEFF' + csvBody], safeName, { type: 'text/csv;charset=utf-8' })
+  return saveOrShareFile(file)
 }
 
 export async function copyTextToClipboard(text: string): Promise<boolean> {
@@ -148,13 +182,15 @@ export async function copyTextToClipboard(text: string): Promise<boolean> {
   }
 }
 
-export function downloadDataUrlPng(filename: string, dataUrl: string): void {
-  const a = document.createElement('a')
-  a.href = dataUrl
-  a.download = filename.endsWith('.png') ? filename : `${filename}.png`
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
+export async function downloadDataUrlPng(
+  filename: string,
+  dataUrl: string,
+): Promise<ExportOutcome> {
+  const safeName = filename.endsWith('.png') ? filename : `${filename}.png`
+  const res = await fetch(dataUrl)
+  const blob = await res.blob()
+  const file = new File([blob], safeName, { type: 'image/png' })
+  return saveOrShareFile(file)
 }
 
 export function findRegionRank(

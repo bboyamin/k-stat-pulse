@@ -126,17 +126,21 @@ export function CompareView() {
     return { radarAxes: axes, radarEntries: entries, hasLiveData: true }
   }, [compareIndicatorIds, indicatorsById, selectedRegions, getIndicatorLabel])
 
-  const handleExportPng = () => {
+  const handleExportPng = async () => {
     const url = radarRef.current?.exportPng()
     if (!url) {
       toast('저장할 레이더 차트 데이터가 없습니다')
       return
     }
-    downloadDataUrlPng(`지자체비교_${selectedRegions.map((r) => r.name).join('_')}.png`, url)
-    toast.success('비교 레이더 PNG를 저장했습니다')
+    const outcome = await downloadDataUrlPng(`지자체비교_${selectedRegions.map((r) => r.name).join('_')}.png`, url)
+    if (outcome === 'downloaded') {
+      toast.success('비교 레이더 PNG 저장 완료', { description: '파일 앱(다운로드 폴더)에서 확인하세요.' })
+    } else if (outcome === 'shared') {
+      toast.success('레이더 이미지 공유 완료')
+    }
   }
 
-  const handleExportCsv = () => {
+  const handleExportCsv = async () => {
     if (!hasLiveData) {
       toast('내보낼 비교 데이터가 없습니다')
       return
@@ -154,8 +158,16 @@ export function CompareView() {
         ...selectedRegions.map((reg) => list.find((r) => r.regionCode === reg.code)?.value ?? ''),
       ]
     })
-    downloadCsvWithBom(`지자체비교_${selectedRegions.map((r) => r.name).join('_')}.csv`, headers, rows)
-    toast.success('Excel 호환 비교 CSV를 저장했습니다')
+    const outcome = await downloadCsvWithBom(
+      `지자체비교_${selectedRegions.map((r) => r.name).join('_')}.csv`,
+      headers,
+      rows,
+    )
+    if (outcome === 'downloaded') {
+      toast.success('비교 CSV 저장 완료', { description: '파일 앱(다운로드 폴더)에서 확인하세요.' })
+    } else if (outcome === 'shared') {
+      toast.success('비교 CSV 공유 완료')
+    }
   }
 
   const handleCopySummary = async () => {

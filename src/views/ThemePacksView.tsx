@@ -166,12 +166,12 @@ export function ThemePacksView() {
     [rankedRows],
   )
 
-  const handleExportRankCsv = () => {
+  const handleExportRankCsv = async () => {
     if (rankedRows.length === 0) {
       toast('내보낼 실데이터 순위가 없습니다')
       return
     }
-    downloadCsvWithBom(
+    const outcome = await downloadCsvWithBom(
       `전국순위_${indicatorShortLabel}.csv`,
       [
         '순위',
@@ -192,7 +192,11 @@ export function ThemePacksView() {
         r.period,
       ]),
     )
-    toast.success('전국 순위 CSV를 저장했습니다')
+    if (outcome === 'downloaded') {
+      toast.success('전국 순위 CSV 저장 완료', { description: '파일 앱(다운로드 폴더)에서 확인하세요.' })
+    } else if (outcome === 'shared') {
+      toast.success('CSV 공유 완료')
+    }
   }
 
   const isCustomSelected = !currentPack.indicatorIds.includes(activeIndicatorId)
@@ -733,7 +737,7 @@ export function ThemePacksView() {
                     >
                       <div className="flex items-center justify-between gap-2 text-xs">
                         <div className="flex min-w-0 items-center gap-2">
-                          <span className="w-7 shrink-0 text-[11px] font-bold text-slate-400 tabular-nums">
+                          <span className="w-10 shrink-0 whitespace-nowrap text-[11px] font-bold text-slate-400 tabular-nums">
                             {row.rank || idx + 1}위
                           </span>
                           <span className="truncate font-semibold text-slate-900 dark:text-white">
@@ -744,7 +748,7 @@ export function ThemePacksView() {
                           {formatStatValue(row.value, indicatorUnit, indicatorDecimals)}
                         </span>
                       </div>
-                      <div className="mt-1.5 ml-8 h-1 overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-800">
+                      <div className="mt-1.5 ml-12 h-1 overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-800">
                         <div
                           className={`h-full rounded-full ${isPinned ? 'bg-sky-600' : 'bg-sky-500/60'}`}
                           style={{ width: `${pct}%` }}
