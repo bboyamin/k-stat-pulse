@@ -69,10 +69,13 @@ export function IndicatorDrawer() {
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>('ALL')
 
   const isCompareMode = indicatorDrawerContext === 'compare'
+  const isBriefingEditMode = indicatorDrawerContext === 'briefing'
+  const isMultiSelectMode = isCompareMode || isBriefingEditMode
 
-  // Lock body scroll & close on Escape while drawer is open
+  // Reset search query when opening fresh + lock body scroll & close on Escape
   useEffect(() => {
     if (!indicatorDrawerOpen) return
+    setQuery('')
     const prevOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     const onKeyDown = (e: KeyboardEvent) => {
@@ -150,16 +153,26 @@ export function IndicatorDrawer() {
           <div>
             <div className="flex items-center gap-1.5">
               <h2 className="text-[15px] font-bold text-slate-900 dark:text-white">
-                {isCompareMode ? '비교 지표 선택' : '전국 시군구 통계지표'}
+                {isCompareMode
+                  ? '비교 지표 선택'
+                  : isBriefingEditMode
+                    ? '홈 핵심지표 편집'
+                    : '전국 시군구 통계지표'}
               </h2>
               <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[10.5px] font-bold text-sky-700 tabular-nums dark:bg-sky-950/70 dark:text-sky-300">
-                {isCompareMode ? `${compareIndicators.length}/${MAX_COMPARE_INDICATORS}종` : `${allItems.length}종`}
+                {isCompareMode
+                  ? `${compareIndicators.length}/${MAX_COMPARE_INDICATORS}종`
+                  : isBriefingEditMode
+                    ? `${pinnedIndicators.length}/${MAX_PINNED_INDICATORS}종`
+                    : `${allItems.length}종`}
               </span>
             </div>
             <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
               {isCompareMode
                 ? '항목을 터치하면 비교 탭과 레이더 차트에 바로 추가·해제됩니다'
-                : '항목 터치 시 전국 분포 확인 · ★ 누르면 홈 핵심지표 고정'}
+                : isBriefingEditMode
+                  ? '항목을 터치하면 브리핑 홈 핵심지표에 바로 고정·해제됩니다'
+                  : '항목 터치 시 전국 분포 확인 · ★ 누르면 홈 핵심지표 고정'}
             </p>
           </div>
 
@@ -244,7 +257,7 @@ export function IndicatorDrawer() {
                   key={chip.id}
                   className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white py-0.5 pr-1.5 pl-2.5 text-[11px] font-semibold text-slate-700 ring-1 ring-slate-200/90 dark:bg-slate-900 dark:text-slate-200 dark:ring-slate-700"
                 >
-                  {isCompareMode ? (
+                  {isMultiSelectMode ? (
                     <span>{chip.label}</span>
                   ) : (
                     <button
@@ -305,7 +318,7 @@ export function IndicatorDrawer() {
                 }
                 const inCompare = isCompareIndicator(item.id)
                 const pinned = isIndicatorPinned(item.id)
-                const isActive = isCompareMode ? inCompare : item.id === activeId
+                const isActive = isCompareMode ? inCompare : isBriefingEditMode ? pinned : item.id === activeId
 
                 return (
                   <div
@@ -319,7 +332,11 @@ export function IndicatorDrawer() {
                     <button
                       type="button"
                       onClick={() =>
-                        isCompareMode ? toggleCompareIndicator(pref) : selectIndicatorFromDrawer(pref)
+                        isCompareMode
+                          ? toggleCompareIndicator(pref)
+                          : isBriefingEditMode
+                            ? togglePinIndicator(pref)
+                            : selectIndicatorFromDrawer(pref)
                       }
                       className="min-w-0 flex-1 cursor-pointer text-left"
                     >
@@ -334,26 +351,36 @@ export function IndicatorDrawer() {
                       </div>
                     </button>
 
-                    {isCompareMode ? (
+                    {isMultiSelectMode ? (
                       <button
                         type="button"
-                        aria-label={inCompare ? `${item.shortTitle} 비교 해제` : `${item.shortTitle} 비교 추가`}
-                        onClick={() => toggleCompareIndicator(pref)}
+                        aria-label={
+                          isCompareMode
+                            ? inCompare
+                              ? `${item.shortTitle} 비교 해제`
+                              : `${item.shortTitle} 비교 추가`
+                            : pinned
+                              ? `${item.shortTitle} 홈 고정 해제`
+                              : `${item.shortTitle} 홈 고정`
+                        }
+                        onClick={() =>
+                          isCompareMode ? toggleCompareIndicator(pref) : togglePinIndicator(pref)
+                        }
                         className={`inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-full px-2.5 text-[11px] font-bold transition active:scale-95 ${
-                          inCompare
+                          (isCompareMode ? inCompare : pinned)
                             ? 'bg-sky-600 text-white'
                             : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-sky-50 hover:text-sky-700 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-700'
                         }`}
                       >
-                        {inCompare ? (
+                        {(isCompareMode ? inCompare : pinned) ? (
                           <>
                             <Check className="size-3.5" />
-                            담김
+                            {isCompareMode ? '담김' : '고정됨'}
                           </>
                         ) : (
                           <>
                             <Plus className="size-3.5" />
-                            추가
+                            {isCompareMode ? '추가' : '고정'}
                           </>
                         )}
                       </button>
@@ -378,15 +405,17 @@ export function IndicatorDrawer() {
           )}
         </div>
 
-        {/* Sticky Confirm Bar in Compare Mode so users immediately return to their newly added cards */}
-        {isCompareMode && (
+        {/* Sticky Confirm Bar in Multi-Select Modes (Compare / Briefing Edit) */}
+        {isMultiSelectMode && (
           <div className="shrink-0 border-t border-slate-200/80 bg-white/95 px-4 pt-2.5 pb-5 dark:border-slate-800 dark:bg-slate-900/95">
             <button
               type="button"
               onClick={closeIndicatorDrawer}
               className="flex h-10 w-full cursor-pointer items-center justify-center rounded-xl bg-sky-600 text-xs font-bold text-white shadow-xs transition hover:bg-sky-700 active:scale-[0.99]"
             >
-              완료 ({compareIndicators.length}종 비교 보기)
+              {isCompareMode
+                ? `완료 (${compareIndicators.length}종 비교 보기)`
+                : `완료 (${pinnedIndicators.length}종 브리핑 보기)`}
             </button>
           </div>
         )}

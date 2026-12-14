@@ -74,7 +74,9 @@ export function CompareView() {
       .filter(
         (s) =>
           !compareCodes.includes(s.code) &&
-          (s.fullName.replace(/\s+/g, '').includes(q) || s.name.includes(q)),
+          (s.fullName.replace(/\s+/g, '').includes(q) ||
+            s.name.includes(q) ||
+            s.subDistricts.some((sub) => sub.name.includes(q))),
       )
       .slice(0, 6)
   }, [addQuery, regionsMeta, compareCodes])

@@ -510,6 +510,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
   const setPinnedRegionCode = useCallback((code: string) => {
     setPinnedRegionCodeState(code)
+    setFocusedMapRegionCode(null)
     try {
       localStorage.setItem(STORAGE_PINNED, code)
     } catch {

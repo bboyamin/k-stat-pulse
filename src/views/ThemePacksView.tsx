@@ -51,6 +51,7 @@ export function ThemePacksView() {
     loadIndicator,
     getIndicatorLabel,
     realtime,
+    loadingRealtime,
     refreshRealtime,
     setActiveTab,
     activeThemePack,
@@ -182,7 +183,7 @@ export function ThemePacksView() {
         '기준시점',
       ],
       rankedRows.map((r, idx) => [
-        idx + 1,
+        r.rank || idx + 1,
         r.percentileTop,
         r.regionCode,
         r.regionName,
@@ -232,13 +233,14 @@ export function ThemePacksView() {
             </h3>
             <button
               type="button"
+              disabled={loadingRealtime}
               onClick={async () => {
                 await refreshRealtime(true)
                 toast.success('실시간 기상·대기·재난 피드를 갱신했습니다')
               }}
-              className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-full border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+              className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-full border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 active:scale-95 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
             >
-              <RefreshCw className="size-3.5" />
+              <RefreshCw className={`size-3.5 ${loadingRealtime ? 'animate-spin' : ''}`} />
               갱신
             </button>
           </div>
@@ -649,13 +651,14 @@ export function ThemePacksView() {
               </div>
             </div>
 
-            {/* Pinned Municipality Full National Position Gauge */}
-            {pinnedCanonical && (
+            {/* Active Indicator Header + Pinned Municipality Full National Position Gauge */}
+            {envelope?.status === 'live' && (
               <div className="mt-3 space-y-2">
                 <div className="flex items-center justify-between gap-2 px-0.5 text-xs">
                   <div className="flex min-w-0 items-center gap-1">
                     <span className="truncate font-bold text-slate-900 dark:text-white">
-                      {indicatorLabel} · {pinnedCanonical.row.regionName}
+                      {indicatorLabel}
+                      {pinnedCanonical ? ` · ${pinnedCanonical.row.regionName}` : ''}
                     </span>
                     <MetricInfoButton
                       guide={getIndicatorGuide({
@@ -667,19 +670,27 @@ export function ThemePacksView() {
                       })}
                     />
                   </div>
-                  <span className="shrink-0 font-bold text-sky-700 tabular-nums dark:text-sky-300">
-                    {formatStatValue(pinnedCanonical.row.value, indicatorUnit, indicatorDecimals)}
-                  </span>
+                  {pinnedCanonical ? (
+                    <span className="shrink-0 font-bold text-sky-700 tabular-nums dark:text-sky-300">
+                      {formatStatValue(pinnedCanonical.row.value, indicatorUnit, indicatorDecimals)}
+                    </span>
+                  ) : (
+                    <span className="shrink-0 text-[10.5px] font-semibold text-slate-400">
+                      {pinnedRegion?.name ?? '기준 지역'} 미공표
+                    </span>
+                  )}
                 </div>
-                <NationalPositionBar
-                  variant="full"
-                  value={pinnedCanonical.row.value}
-                  rank={pinnedCanonical.rank}
-                  totalCount={pinnedCanonical.totalCount}
-                  distribution={envelope?.data?.distribution ?? null}
-                  unit={indicatorUnit}
-                  decimals={indicatorDecimals}
-                />
+                {pinnedCanonical && (
+                  <NationalPositionBar
+                    variant="full"
+                    value={pinnedCanonical.row.value}
+                    rank={pinnedCanonical.rank}
+                    totalCount={pinnedCanonical.totalCount}
+                    distribution={envelope?.data?.distribution ?? null}
+                    unit={indicatorUnit}
+                    decimals={indicatorDecimals}
+                  />
+                )}
               </div>
             )}
 
@@ -722,8 +733,8 @@ export function ThemePacksView() {
                     >
                       <div className="flex items-center justify-between gap-2 text-xs">
                         <div className="flex min-w-0 items-center gap-2">
-                          <span className="w-6 shrink-0 text-[11px] font-bold text-slate-400 tabular-nums">
-                            {idx + 1}
+                          <span className="w-7 shrink-0 text-[11px] font-bold text-slate-400 tabular-nums">
+                            {row.rank || idx + 1}위
                           </span>
                           <span className="truncate font-semibold text-slate-900 dark:text-white">
                             {row.regionName}

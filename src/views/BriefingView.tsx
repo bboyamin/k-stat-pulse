@@ -31,6 +31,7 @@ export function BriefingView() {
   const {
     theme,
     pinnedRegion,
+    compareCodes,
     pinnedIndicators,
     eLocalCatalog,
     indicatorsById,
@@ -49,6 +50,7 @@ export function BriefingView() {
   } = useAppState()
 
   const [memoExpanded, setMemoExpanded] = useState(false)
+  const [refreshingAll, setRefreshingAll] = useState(false)
 
   const regionCode = pinnedRegion?.code ?? '41460'
   const bookmarkId = `region:${regionCode}`
@@ -92,16 +94,22 @@ export function BriefingView() {
   const popRank = findRegionRank(popEnv, regionCode)
 
   const handleRefreshAll = async () => {
-    await refreshHealth(true)
-    const ids = [...new Set(['population', ...pinnedIndicators.map((p) => p.id)])]
-    await Promise.all([
-      ...ids.map((id) => {
-        const pin = pinnedIndicators.find((p) => p.id === id)
-        return loadIndicator(id, true, pin ? { label: pin.label, orgId: pin.orgId } : undefined)
-      }),
-      refreshRealtime(true),
-    ])
-    toast.success('최신 공식 API 데이터를 갱신했습니다')
+    if (refreshingAll) return
+    setRefreshingAll(true)
+    try {
+      await refreshHealth(true)
+      const ids = [...new Set(['population', ...pinnedIndicators.map((p) => p.id)])]
+      await Promise.all([
+        ...ids.map((id) => {
+          const pin = pinnedIndicators.find((p) => p.id === id)
+          return loadIndicator(id, true, pin ? { label: pin.label, orgId: pin.orgId } : undefined)
+        }),
+        refreshRealtime(true),
+      ])
+      toast.success('최신 공식 API 데이터를 갱신했습니다')
+    } finally {
+      setRefreshingAll(false)
+    }
   }
 
   const handleCopyBriefing = async () => {
@@ -177,7 +185,9 @@ export function BriefingView() {
                 </div>
               </>
             ) : (
-              <div className="mt-1 text-[11px] font-medium text-amber-600">연동 대기</div>
+              <div className="mt-1 text-[11px] font-medium text-amber-600">
+                {realtime?.weather.status === 'error' ? '일시 오류' : '연동 대기'}
+              </div>
             )}
           </div>
 
@@ -200,7 +210,9 @@ export function BriefingView() {
                 </div>
               </>
             ) : (
-              <div className="mt-1 text-[11px] font-medium text-amber-600">연동 대기</div>
+              <div className="mt-1 text-[11px] font-medium text-amber-600">
+                {realtime?.airQuality.status === 'error' ? '일시 오류' : '연동 대기'}
+              </div>
             )}
           </div>
 
@@ -225,7 +237,9 @@ export function BriefingView() {
                 </div>
               </>
             ) : (
-              <div className="mt-1 text-[11px] font-medium text-amber-600">연동 대기</div>
+              <div className="mt-1 text-[11px] font-medium text-amber-600">
+                {realtime?.warnings.status === 'error' ? '일시 오류' : '연동 대기'}
+              </div>
             )}
           </button>
         </div>
@@ -267,10 +281,11 @@ export function BriefingView() {
           <button
             type="button"
             aria-label="실시간 새로고침"
+            disabled={refreshingAll}
             onClick={() => void handleRefreshAll()}
-            className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-600 transition hover:bg-slate-100 active:scale-95 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300"
+            className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-600 transition hover:bg-slate-100 active:scale-95 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300"
           >
-            <RefreshCw className="size-4" />
+            <RefreshCw className={`size-4 ${refreshingAll ? 'animate-spin' : ''}`} />
           </button>
         </div>
       </section>
@@ -348,7 +363,7 @@ export function BriefingView() {
             onClick={() => setActiveTab('compare')}
             className="cursor-pointer text-[11px] font-semibold text-sky-600 dark:text-sky-400"
           >
-            특례시 5곳 비교 ›
+            지자체 {compareCodes.length}곳 비교 ›
           </button>
         </div>
         <div className="mt-2">

@@ -46,6 +46,7 @@ export function MapView() {
     isBookmarked,
     toggleBookmark,
     focusedMapRegionCode,
+    setFocusedMapRegionCode,
     activeMapIndicatorId,
     setActiveMapIndicatorId,
     openIndicatorDrawer,
@@ -71,8 +72,18 @@ export function MapView() {
         setMapLevel('sigungu')
         setSelectedName(found.fullName)
       }
+      setFocusedMapRegionCode(null)
     }
-  }, [focusedMapRegionCode, regionsMeta])
+  }, [focusedMapRegionCode, regionsMeta, setFocusedMapRegionCode])
+
+  // Clear local override when pinnedRegion changes from another tab/header so map follows the new pinned region
+  const prevPinnedCodeRef = useRef(pinnedRegion?.code)
+  useEffect(() => {
+    if (pinnedRegion?.code && prevPinnedCodeRef.current !== pinnedRegion.code) {
+      prevPinnedCodeRef.current = pinnedRegion.code
+      setSelectedName(null)
+    }
+  }, [pinnedRegion?.code])
 
   const curatedMeta = INDICATOR_MAP.get(indicatorId)
   const envelope = indicatorsById[indicatorId]
@@ -431,6 +442,21 @@ export function MapView() {
               <div className="mt-0.5 text-xl font-bold text-slate-900 tabular-nums dark:text-white">
                 {formatStatValue(selectedStatRow.value, indicatorUnit, indicatorDecimals)}
               </div>
+            ) : envelope?.status === 'live' && mapLevel === 'sido' && rows.length === 0 ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setMapLevel('sigungu')
+                  setSelectedName(null)
+                }}
+                className="mt-1 cursor-pointer text-xs font-semibold text-sky-600 underline underline-offset-2 dark:text-sky-400"
+              >
+                시군구 전용 지표입니다 · 시군구 지도로 보기 ›
+              </button>
+            ) : envelope?.status === 'live' ? (
+              <div className="mt-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                해당 지자체 미공표 (통계 없음)
+              </div>
             ) : (
               <div className="mt-1 text-xs text-amber-600">API 수신 대기</div>
             )}
@@ -490,13 +516,21 @@ export function MapView() {
             <button
               type="button"
               onClick={() => {
+                if (selectedRegionMeta.code === pinnedRegion?.code) {
+                  toast('이미 현재 기준 지자체입니다', { description: selectedRegionMeta.fullName })
+                  return
+                }
                 setPinnedRegionCode(selectedRegionMeta.code)
-                toast.success('기준 지자체 고정', { description: selectedRegionMeta.fullName })
+                toast.success('기준 지자체 변경', { description: selectedRegionMeta.fullName })
               }}
-              className="flex h-9 cursor-pointer items-center justify-center gap-1 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 active:scale-[0.98] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+              className={`flex h-9 cursor-pointer items-center justify-center gap-1 rounded-xl border text-xs font-semibold transition active:scale-[0.98] ${
+                selectedRegionMeta.code === pinnedRegion?.code
+                  ? 'border-sky-300 bg-sky-50 text-sky-700 dark:border-sky-800 dark:bg-sky-950/60 dark:text-sky-300'
+                  : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
+              }`}
             >
-              <Pin className="size-3.5 text-sky-600" />
-              기준고정
+              <Pin className="size-3.5" />
+              {selectedRegionMeta.code === pinnedRegion?.code ? '내 지역 ✓' : '기준고정'}
             </button>
             <button
               type="button"
