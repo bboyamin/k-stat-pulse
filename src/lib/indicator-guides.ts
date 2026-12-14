@@ -328,7 +328,7 @@ export function getIndicatorGuide(params: {
     badge: unit ? `단위: ${unit}` : '국가승인통계',
     summary: `통계청 KOSIS e-지방지표에서 전국 시군구 단위로 공표하는 ‘${label}’ 공식 통계입니다.`,
     interpretation: `${explainUnit(unit)} 하단의 전국 시군구 위치 게이지에서 파란 점(현재 지역)과 회색 세로선(전국 평균)의 거리를 비교해 보세요.`,
-    policyTip: '지도 PNG·순위 CSV 내보내기 및 1분 브리핑 복사 기능으로 정책 보고서에 출처와 함께 바로 인용할 수 있습니다.',
+    policyTip: '지도 PNG·순위 엑셀(.xlsx) 내보내기 및 1분 브리핑 복사 기능으로 정책 보고서에 출처와 함께 바로 인용할 수 있습니다.',
     source: `${agency || '통계청 KOSIS e-지방지표'}${tableId ? ` (${tableId})` : ''}`,
   }
 }

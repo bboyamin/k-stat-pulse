@@ -4,6 +4,7 @@ import {
   formatStatValue,
   formatTimestampKst,
 } from './indicators'
+import { buildXlsxBlob, type XlsxCellValue } from './xlsx-export'
 import type {
   ApiEnvelope,
   IndicatorDataset,
@@ -130,6 +131,40 @@ async function saveOrShareFile(file: File): Promise<ExportOutcome> {
   return 'downloaded'
 }
 
+function sanitizeFilename(raw: string): string {
+  return raw
+    .replace(/[\\/:*?"<>|]+/g, '_')
+    .replace(/\s+/g, '_')
+    .replace(/_+/g, '_')
+    .replace(/^_|_$/g, '')
+}
+
+/**
+ * Exports rows as a real OOXML Excel workbook (.xlsx) so Korean text and table
+ * formatting render cleanly without encoding garbling in iPhone KakaoTalk preview,
+ * Apple Files/Numbers, Microsoft Excel, Hancom Cell, and Google Sheets.
+ */
+export async function downloadExcelXlsx(params: {
+  filename: string
+  sheetName: string
+  headers: string[]
+  rows: XlsxCellValue[][]
+  title?: string
+}): Promise<ExportOutcome> {
+  const cleaned = sanitizeFilename(params.filename) || '전국통계'
+  const safeName = cleaned.endsWith('.xlsx') ? cleaned : `${cleaned}.xlsx`
+  const blob = buildXlsxBlob({
+    sheetName: params.sheetName,
+    headers: params.headers,
+    rows: params.rows,
+    title: params.title ?? params.sheetName,
+  })
+  const file = new File([blob], safeName, {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  })
+  return saveOrShareFile(file)
+}
+
 /**
  * Exports rows as UTF-8 BOM CSV so Korean characters render accurately in Excel and Hangul.
  */
@@ -152,7 +187,8 @@ export async function downloadCsvWithBom(
     ...rows.map((r) => r.map(escapeCell).join(',')),
   ].join('\r\n')
 
-  const safeName = filename.endsWith('.csv') ? filename : `${filename}.csv`
+  const cleaned = sanitizeFilename(filename) || '전국통계'
+  const safeName = cleaned.endsWith('.csv') ? cleaned : `${cleaned}.csv`
   const file = new File(['\uFEFF' + csvBody], safeName, { type: 'text/csv;charset=utf-8' })
   return saveOrShareFile(file)
 }
@@ -186,9 +222,22 @@ export async function downloadDataUrlPng(
   filename: string,
   dataUrl: string,
 ): Promise<ExportOutcome> {
-  const safeName = filename.endsWith('.png') ? filename : `${filename}.png`
-  const res = await fetch(dataUrl)
-  const blob = await res.blob()
+  const cleaned = sanitizeFilename(filename) || '전국통계_지도'
+  const safeName = cleaned.endsWith('.png') ? cleaned : `${cleaned}.png`
+  const commaIdx = dataUrl.indexOf(',')
+  let blob: Blob
+  if (commaIdx > 0 && dataUrl.slice(0, commaIdx).includes(';base64')) {
+    // Decode synchronously so iOS Safari navigator.share retains the tap gesture activation
+    const binary = atob(dataUrl.slice(commaIdx + 1))
+    const bytes = new Uint8Array(binary.length)
+    for (let i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i)
+    }
+    blob = new Blob([bytes.buffer], { type: 'image/png' })
+  } else {
+    const res = await fetch(dataUrl)
+    blob = await res.blob()
+  }
   const file = new File([blob], safeName, { type: 'image/png' })
   return saveOrShareFile(file)
 }

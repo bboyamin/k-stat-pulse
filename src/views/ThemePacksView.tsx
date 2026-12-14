@@ -17,7 +17,7 @@ import { GlassTabs } from '@/components/liquid-glass'
 import { toast } from '@/components/liquid-glass/glass-toast'
 import { useAppState } from '@/hooks/useAppState'
 import { fetchAgePyramidData, fetchLofinData } from '@/lib/api-client'
-import { downloadCsvWithBom } from '@/lib/briefing'
+import { downloadExcelXlsx } from '@/lib/briefing'
 import { CONCEPT_GUIDES, getIndicatorGuide } from '@/lib/indicator-guides'
 import {
   formatPeriodLabel,
@@ -166,36 +166,40 @@ export function ThemePacksView() {
     [rankedRows],
   )
 
-  const handleExportRankCsv = async () => {
+  const handleExportRankExcel = async () => {
     if (rankedRows.length === 0) {
       toast('내보낼 실데이터 순위가 없습니다')
       return
     }
-    const outcome = await downloadCsvWithBom(
-      `전국순위_${indicatorShortLabel}.csv`,
-      [
+    const outcome = await downloadExcelXlsx({
+      filename: `전국순위_${indicatorShortLabel}.xlsx`,
+      sheetName: `${indicatorShortLabel}_전국순위`,
+      title: `전국 시군구 ${indicatorLabel} 순위`,
+      headers: [
         '순위',
         '상위(%)',
         '행정코드',
         '지자체명',
-        `${indicatorLabel}(${indicatorUnit})`,
+        indicatorUnit ? `${indicatorLabel}(${indicatorUnit})` : indicatorLabel,
         '전기대비',
         '기준시점',
       ],
-      rankedRows.map((r, idx) => [
+      rows: rankedRows.map((r, idx) => [
         r.rank || idx + 1,
         r.percentileTop,
         r.regionCode,
         r.regionName,
         r.value,
         r.delta ?? '',
-        r.period,
+        formatPeriodLabel(r.period),
       ]),
-    )
+    })
     if (outcome === 'downloaded') {
-      toast.success('전국 순위 CSV 저장 완료', { description: '파일 앱(다운로드 폴더)에서 확인하세요.' })
+      toast.success('전국 순위 엑셀(.xlsx) 저장 완료', {
+        description: '파일 앱(다운로드 폴더)에서 확인하세요.',
+      })
     } else if (outcome === 'shared') {
-      toast.success('CSV 공유 완료')
+      toast.success('엑셀 파일 공유 완료')
     }
   }
 
@@ -646,11 +650,11 @@ export function ThemePacksView() {
                 </button>
                 <button
                   type="button"
-                  onClick={handleExportRankCsv}
+                  onClick={handleExportRankExcel}
                   className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-3 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-100 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                 >
                   <FileSpreadsheet className="size-3.5 text-emerald-600" />
-                  CSV
+                  엑셀
                 </button>
               </div>
             </div>

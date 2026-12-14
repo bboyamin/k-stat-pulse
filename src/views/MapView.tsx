@@ -22,7 +22,7 @@ import { SourceFootnote } from '@/components/common/SourceFootnote'
 import { GlassTabs } from '@/components/liquid-glass'
 import { toast } from '@/components/liquid-glass/glass-toast'
 import { useAppState } from '@/hooks/useAppState'
-import { downloadCsvWithBom, downloadDataUrlPng } from '@/lib/briefing'
+import { downloadDataUrlPng, downloadExcelXlsx } from '@/lib/briefing'
 import { getIndicatorGuide } from '@/lib/indicator-guides'
 import { formatPeriodLabel, formatStatValue, INDICATORS, INDICATOR_MAP } from '@/lib/indicators'
 
@@ -169,25 +169,28 @@ export function MapView() {
     }
   }
 
-  const handleExportCsv = async () => {
+  const handleExportExcel = async () => {
     setExportOpen(false)
     if (rows.length === 0) {
       toast('내보낼 실데이터가 없습니다')
       return
     }
-    const outcome = await downloadCsvWithBom(
-      `전국통계_${indicatorShortLabel}_${mapLevel}.csv`,
-      [
+    const levelKo = mapLevel === 'sigungu' ? '시군구' : '시도'
+    const outcome = await downloadExcelXlsx({
+      filename: `전국통계_${indicatorShortLabel}_${levelKo}.xlsx`,
+      sheetName: `${indicatorShortLabel}_${levelKo}`,
+      title: `전국 ${levelKo} ${indicatorLabel}`,
+      headers: [
         '순위',
         '상위(%)',
         '행정코드',
         '지자체명',
         '시도',
-        `${indicatorLabel}(${indicatorUnit})`,
+        indicatorUnit ? `${indicatorLabel}(${indicatorUnit})` : indicatorLabel,
         '전기대비증감',
         '기준시점',
       ],
-      rows.map((r, idx) => [
+      rows: rows.map((r, idx) => [
         r.rank || idx + 1,
         r.percentileTop,
         r.regionCode,
@@ -195,13 +198,15 @@ export function MapView() {
         r.sidoName,
         r.value,
         r.delta ?? '',
-        r.period,
+        formatPeriodLabel(r.period),
       ]),
-    )
+    })
     if (outcome === 'downloaded') {
-      toast.success('순위 CSV 저장 완료', { description: '파일 앱(다운로드 폴더)에서 확인하세요.' })
+      toast.success('순위 엑셀(.xlsx) 저장 완료', {
+        description: '파일 앱(다운로드 폴더)에서 확인하세요.',
+      })
     } else if (outcome === 'shared') {
-      toast.success('CSV 공유 완료')
+      toast.success('엑셀 파일 공유 완료')
     }
   }
 
@@ -246,7 +251,7 @@ export function MapView() {
                   onClick={() => setExportOpen(false)}
                   className="fixed inset-0 z-20"
                 />
-                <div className="absolute right-0 z-30 mt-1.5 w-36 overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-lg dark:border-slate-700 dark:bg-slate-900">
+                <div className="absolute right-0 z-30 mt-1.5 w-40 overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-lg dark:border-slate-700 dark:bg-slate-900">
                   <button
                     type="button"
                     onClick={handleExportPng}
@@ -257,11 +262,11 @@ export function MapView() {
                   </button>
                   <button
                     type="button"
-                    onClick={handleExportCsv}
+                    onClick={handleExportExcel}
                     className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
                   >
                     <FileSpreadsheet className="size-3.5 text-emerald-600" />
-                    순위 CSV 저장
+                    순위 엑셀(.xlsx)
                   </button>
                 </div>
               </>

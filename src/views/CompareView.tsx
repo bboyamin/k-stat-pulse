@@ -13,7 +13,7 @@ import { GlassButton } from '@/components/liquid-glass'
 import { GlassInput } from '@/components/liquid-glass/glass-input'
 import { toast } from '@/components/liquid-glass/glass-toast'
 import { useAppState } from '@/hooks/useAppState'
-import { copyTextToClipboard, downloadCsvWithBom, downloadDataUrlPng } from '@/lib/briefing'
+import { copyTextToClipboard, downloadDataUrlPng, downloadExcelXlsx } from '@/lib/briefing'
 import { CONCEPT_GUIDES, getIndicatorGuide } from '@/lib/indicator-guides'
 import {
   formatPercentileBadge,
@@ -140,7 +140,7 @@ export function CompareView() {
     }
   }
 
-  const handleExportCsv = async () => {
+  const handleExportExcel = async () => {
     if (!hasLiveData) {
       toast('내보낼 비교 데이터가 없습니다')
       return
@@ -153,20 +153,26 @@ export function CompareView() {
       return [
         env?.data?.label ?? curated?.label ?? getIndicatorLabel(id),
         env?.data?.unit ?? curated?.unit ?? '',
-        env?.data?.distribution?.mean ?? '',
-        env?.data?.latestPeriod ?? '',
+        env?.data?.distribution?.mean !== undefined
+          ? Number(env.data.distribution.mean.toFixed(env.data.decimals ?? curated?.decimals ?? 1))
+          : '',
+        env?.data?.latestPeriod ? formatPeriodLabel(env.data.latestPeriod) : '',
         ...selectedRegions.map((reg) => list.find((r) => r.regionCode === reg.code)?.value ?? ''),
       ]
     })
-    const outcome = await downloadCsvWithBom(
-      `지자체비교_${selectedRegions.map((r) => r.name).join('_')}.csv`,
+    const outcome = await downloadExcelXlsx({
+      filename: `지자체비교_${selectedRegions.map((r) => r.name).join('_')}.xlsx`,
+      sheetName: '지자체_비교',
+      title: `지자체 비교 (${selectedRegions.map((r) => r.name).join(' · ')})`,
       headers,
       rows,
-    )
+    })
     if (outcome === 'downloaded') {
-      toast.success('비교 CSV 저장 완료', { description: '파일 앱(다운로드 폴더)에서 확인하세요.' })
+      toast.success('비교 엑셀(.xlsx) 저장 완료', {
+        description: '파일 앱(다운로드 폴더)에서 확인하세요.',
+      })
     } else if (outcome === 'shared') {
-      toast.success('비교 CSV 공유 완료')
+      toast.success('비교 엑셀 공유 완료')
     }
   }
 
@@ -304,11 +310,11 @@ export function CompareView() {
           </button>
           <button
             type="button"
-            onClick={handleExportCsv}
+            onClick={handleExportExcel}
             className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
           >
             <FileSpreadsheet className="size-3.5 text-emerald-600" />
-            CSV
+            엑셀
           </button>
         </div>
       </section>
