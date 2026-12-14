@@ -41,7 +41,16 @@ export default defineConfig({
     localApiProxyPlugin(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icons/icon.svg', 'geo/korea-sido.geojson', 'geo/korea-sigungu.geojson', 'geo/regions-meta.json'],
+      includeAssets: [
+        'icons/icon.svg',
+        'icons/apple-touch-icon.png',
+        'icons/icon-192.png',
+        'icons/icon-512.png',
+        'icons/icon-maskable-512.png',
+        'geo/korea-sido.geojson',
+        'geo/korea-sigungu.geojson',
+        'geo/regions-meta.json',
+      ],
       manifest: {
         name: '전국통계 펄스 (K-Stat Pulse)',
         short_name: '전국통계',
@@ -54,15 +63,33 @@ export default defineConfig({
         start_url: '/',
         icons: [
           {
+            src: '/icons/icon-192.png',
+            sizes: '192x192',
+            type: 'image/png',
+            purpose: 'any',
+          },
+          {
+            src: '/icons/icon-512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'any',
+          },
+          {
+            src: '/icons/icon-maskable-512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable',
+          },
+          {
             src: '/icons/icon.svg',
             sizes: 'any',
             type: 'image/svg+xml',
-            purpose: 'any maskable',
+            purpose: 'any',
           },
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,geojson,json}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,geojson,json}'],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         navigateFallbackDenylist: [/^\/api\//],
         runtimeCaching: [

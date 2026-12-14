@@ -18,10 +18,13 @@ import {
 } from '@/lib/api-client'
 import {
   DEFAULT_COMPARE_CODES,
+  DEFAULT_COMPARE_INDICATORS,
   DEFAULT_PINNED_INDICATORS,
   DEFAULT_PINNED_REGION_CODE,
   INDICATOR_MAP,
+  MAX_COMPARE_INDICATORS,
   MAX_PINNED_INDICATORS,
+  MIN_COMPARE_INDICATORS,
   MIN_PINNED_INDICATORS,
   type ThemePackId,
 } from '@/lib/indicators'
@@ -45,7 +48,7 @@ import type {
   ThemeMode,
 } from '@/lib/types'
 
-export type IndicatorDrawerContext = 'briefing' | 'map' | 'themes'
+export type IndicatorDrawerContext = 'briefing' | 'map' | 'themes' | 'compare'
 
 interface LoadIndicatorOptions {
   label?: string
@@ -76,6 +79,10 @@ interface AppStateContextValue {
   isIndicatorPinned: (id: string) => boolean
   togglePinIndicator: (pref: PinnedIndicatorPref) => void
   resetPinnedIndicators: () => void
+  compareIndicators: PinnedIndicatorPref[]
+  isCompareIndicator: (id: string) => boolean
+  toggleCompareIndicator: (pref: PinnedIndicatorPref) => void
+  resetCompareIndicators: () => void
   indicatorsById: Record<string, ApiEnvelope<IndicatorDataset>>
   loadingIndicators: Record<string, boolean>
   loadIndicator: (
@@ -113,6 +120,7 @@ const STORAGE_PINNED = 'kstat:pinnedRegionCode:v1'
 const STORAGE_COMPARE = 'kstat:compareCodes:v1'
 const STORAGE_THEME = 'kstat:theme:v1'
 const STORAGE_PINNED_INDICATORS = 'kstat:pinnedIndicators:v1'
+const STORAGE_COMPARE_INDICATORS = 'kstat:compareIndicators:v1'
 
 export function AppStateProvider({ children }: { children: ReactNode }) {
   const [activeTab, setActiveTab] = useState<TabId>('briefing')
@@ -169,6 +177,27 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     }
     return [...DEFAULT_PINNED_INDICATORS]
   })
+  const [compareIndicators, setCompareIndicatorsState] = useState<PinnedIndicatorPref[]>(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_COMPARE_INDICATORS)
+      if (raw) {
+        const parsed = JSON.parse(raw) as unknown
+        if (Array.isArray(parsed) && parsed.length >= MIN_COMPARE_INDICATORS) {
+          const valid = parsed.filter(
+            (x): x is PinnedIndicatorPref =>
+              Boolean(x) &&
+              typeof x === 'object' &&
+              typeof (x as PinnedIndicatorPref).id === 'string' &&
+              typeof (x as PinnedIndicatorPref).label === 'string',
+          )
+          if (valid.length >= MIN_COMPARE_INDICATORS) return valid.slice(0, MAX_COMPARE_INDICATORS)
+        }
+      }
+    } catch {
+      // ignore
+    }
+    return [...DEFAULT_COMPARE_INDICATORS]
+  })
 
   const [health, setHealth] = useState<ApiHealthResponse | null>(null)
   const [eLocalCatalog, setELocalCatalog] = useState<ApiEnvelope<ELocalCatalogDataset> | null>(null)
@@ -190,6 +219,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const catalogItemsRef = useRef<Map<string, { label: string; orgId: string }>>(new Map())
   const pinnedRef = useRef<PinnedIndicatorPref[]>(pinnedIndicators)
   pinnedRef.current = pinnedIndicators
+  const compareIndRef = useRef<PinnedIndicatorPref[]>(compareIndicators)
+  compareIndRef.current = compareIndicators
 
   useEffect(() => {
     const map = new Map<string, { label: string; orgId: string }>()
@@ -224,7 +255,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       setLoadingIndicators((prev) => ({ ...prev, [indicatorId]: true }))
       try {
         const catHit = catalogItemsRef.current.get(indicatorId)
-        const pinHit = pinnedRef.current.find((p) => p.id === indicatorId)
+        const pinHit =
+          pinnedRef.current.find((p) => p.id === indicatorId) ??
+          compareIndRef.current.find((p) => p.id === indicatorId)
         const resolvedOpts: LoadIndicatorOptions = {
           label: opts?.label ?? catHit?.label ?? pinHit?.label,
           orgId: opts?.orgId ?? catHit?.orgId ?? pinHit?.orgId,
@@ -337,19 +370,73 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     toast.success('기본 핵심지표 4종으로 복원했습니다')
   }, [])
 
+  const compareIndIdSet = useMemo(
+    () => new Set(compareIndicators.map((c) => c.id)),
+    [compareIndicators],
+  )
+
+  const isCompareIndicator = useCallback((id: string) => compareIndIdSet.has(id), [compareIndIdSet])
+
+  const toggleCompareIndicator = useCallback(
+    (pref: PinnedIndicatorPref) => {
+      setCompareIndicatorsState((prev) => {
+        const exists = prev.some((p) => p.id === pref.id)
+        let next: PinnedIndicatorPref[]
+        if (exists) {
+          if (prev.length <= MIN_COMPARE_INDICATORS) {
+            toast(`비교 지표는 레이더 차트를 위해 최소 ${MIN_COMPARE_INDICATORS}개 이상 필요합니다`)
+            return prev
+          }
+          next = prev.filter((p) => p.id !== pref.id)
+          toast('비교 지표에서 제거했습니다', { description: pref.label })
+        } else {
+          if (prev.length >= MAX_COMPARE_INDICATORS) {
+            toast(`비교 지표는 최대 ${MAX_COMPARE_INDICATORS}개까지 담을 수 있습니다`, {
+              description: '기존 지표 하나를 해제한 뒤 추가해 주세요.',
+            })
+            return prev
+          }
+          next = [pref, ...prev]
+          toast.success('비교 탭에 추가했습니다', { description: pref.label })
+          void loadIndicator(pref.id, false, { label: pref.label, orgId: pref.orgId })
+        }
+        try {
+          localStorage.setItem(STORAGE_COMPARE_INDICATORS, JSON.stringify(next))
+        } catch {
+          // ignore
+        }
+        return next
+      })
+    },
+    [loadIndicator],
+  )
+
+  const resetCompareIndicators = useCallback(() => {
+    const defaults = [...DEFAULT_COMPARE_INDICATORS]
+    setCompareIndicatorsState(defaults)
+    try {
+      localStorage.setItem(STORAGE_COMPARE_INDICATORS, JSON.stringify(defaults))
+    } catch {
+      // ignore
+    }
+    toast.success('기본 비교지표 6종으로 복원했습니다')
+  }, [])
+
   const getIndicatorLabel = useCallback(
     (indicatorId: string): string => {
       const env = indicatorsById[indicatorId]
       if (env?.data?.shortLabel) return env.data.shortLabel
       const curated = INDICATOR_MAP.get(indicatorId)
       if (curated) return curated.shortLabel
-      const pin = pinnedIndicators.find((p) => p.id === indicatorId)
+      const pin =
+        pinnedIndicators.find((p) => p.id === indicatorId) ??
+        compareIndicators.find((p) => p.id === indicatorId)
       if (pin) return pin.label
       const cat = catalogItemsRef.current.get(indicatorId)
       if (cat) return cat.label
       return indicatorId.replace(/^tbl:/, '')
     },
-    [indicatorsById, pinnedIndicators],
+    [indicatorsById, pinnedIndicators, compareIndicators],
   )
 
   // Apply light/dark root class
@@ -566,6 +653,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       isIndicatorPinned,
       togglePinIndicator,
       resetPinnedIndicators,
+      compareIndicators,
+      isCompareIndicator,
+      toggleCompareIndicator,
+      resetCompareIndicators,
       indicatorsById,
       loadingIndicators,
       loadIndicator,
@@ -614,6 +705,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       isIndicatorPinned,
       togglePinIndicator,
       resetPinnedIndicators,
+      compareIndicators,
+      isCompareIndicator,
+      toggleCompareIndicator,
+      resetCompareIndicators,
       indicatorsById,
       loadingIndicators,
       loadIndicator,

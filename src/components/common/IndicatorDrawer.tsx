@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
-import { RotateCcw, Search, Star, X } from 'lucide-react'
+import { Check, Plus, RotateCcw, Search, Star, X } from 'lucide-react'
 import { GlassInput } from '@/components/liquid-glass/glass-input'
 import { useAppState } from '@/hooks/useAppState'
-import { MAX_PINNED_INDICATORS } from '@/lib/indicators'
+import { MAX_COMPARE_INDICATORS, MAX_PINNED_INDICATORS } from '@/lib/indicators'
 import type { ELocalCatalogItem } from '@/lib/types'
 
 /**
  * Extra curated nationwide indicators (monthly MOIS population + Sigungu fertility rate)
- * that sit alongside the ~162 e-지방지표 tables so users can always re-pin or explore them.
+ * that sit alongside the ~145 e-지방지표 tables so users can always re-pin or compare them.
  */
 const EXTRA_CURATED_ITEMS: ELocalCatalogItem[] = [
   {
@@ -34,10 +34,10 @@ const EXTRA_CURATED_ITEMS: ELocalCatalogItem[] = [
 
 const SEARCH_SYNONYMS: Record<string, string[]> = {
   grdp: ['지역내총생산', '총생산'],
-  병원: ['의사', '병상', '의료'],
+  병원: ['의사', '병상', '의료', '요양기관'],
   어린이집: ['보육', '유치원'],
   일자리: ['고용', '실업', '취업', '사업체'],
-  집: ['주택', '빈집', '아파트', '주거'],
+  집: ['주택', '빈집', '아파트', '주거', '미분양'],
   예산: ['재정', '지방세', '채무'],
   범죄: ['안전', '5대범죄', '화재'],
   차: ['자동차', '교통', '주차'],
@@ -56,6 +56,10 @@ export function IndicatorDrawer() {
     isIndicatorPinned,
     togglePinIndicator,
     resetPinnedIndicators,
+    compareIndicators,
+    isCompareIndicator,
+    toggleCompareIndicator,
+    resetCompareIndicators,
     selectIndicatorFromDrawer,
     activeMapIndicatorId,
     activeThemeIndicatorId,
@@ -63,6 +67,8 @@ export function IndicatorDrawer() {
 
   const [query, setQuery] = useState('')
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>('ALL')
+
+  const isCompareMode = indicatorDrawerContext === 'compare'
 
   // Lock body scroll & close on Escape while drawer is open
   useEffect(() => {
@@ -115,6 +121,9 @@ export function IndicatorDrawer() {
   const activeId =
     indicatorDrawerContext === 'themes' ? activeThemeIndicatorId : activeMapIndicatorId
 
+  const selectedChips = isCompareMode ? compareIndicators : pinnedIndicators
+  const maxChips = isCompareMode ? MAX_COMPARE_INDICATORS : MAX_PINNED_INDICATORS
+
   return (
     <>
       {/* Backdrop */}
@@ -128,7 +137,7 @@ export function IndicatorDrawer() {
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="전국 시군구 전체 통계지표 서랍"
+        aria-label={isCompareMode ? '비교 지표 선택 서랍' : '전국 시군구 전체 통계지표 서랍'}
         className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[85dvh] w-full max-w-[430px] flex-col rounded-t-3xl border-t border-slate-200/90 bg-white/98 shadow-2xl dark:border-slate-800 dark:bg-slate-900/98"
       >
         {/* Drag Handle */}
@@ -141,14 +150,16 @@ export function IndicatorDrawer() {
           <div>
             <div className="flex items-center gap-1.5">
               <h2 className="text-[15px] font-bold text-slate-900 dark:text-white">
-                전국 시군구 통계지표
+                {isCompareMode ? '비교 지표 선택' : '전국 시군구 통계지표'}
               </h2>
               <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[10.5px] font-bold text-sky-700 tabular-nums dark:bg-sky-950/70 dark:text-sky-300">
-                {allItems.length}종
+                {isCompareMode ? `${compareIndicators.length}/${MAX_COMPARE_INDICATORS}종` : `${allItems.length}종`}
               </span>
             </div>
             <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
-              항목 터치 시 전국 분포 확인 · ★ 누르면 홈 핵심지표 고정
+              {isCompareMode
+                ? '항목을 터치하면 비교 탭과 레이더 차트에 바로 추가·해제됩니다'
+                : '항목 터치 시 전국 분포 확인 · ★ 누르면 홈 핵심지표 고정'}
             </p>
           </div>
 
@@ -209,39 +220,47 @@ export function IndicatorDrawer() {
           </div>
         )}
 
-        {/* Pinned Core Indicators Strip (visible when not searching) */}
+        {/* Active Selection Strip (Compare Indicators in compare mode, Pinned Core Indicators otherwise) */}
         {!query.trim() && (
           <div className="mx-4 mb-2 shrink-0 rounded-xl border border-slate-200/80 bg-slate-50/85 px-3 py-2 dark:border-slate-800 dark:bg-slate-950/60">
             <div className="flex items-center justify-between text-[10.5px]">
               <span className="font-bold text-slate-700 dark:text-slate-200">
-                홈 핵심지표 ({pinnedIndicators.length}/{MAX_PINNED_INDICATORS})
+                {isCompareMode
+                  ? `선택된 비교 지표 (${selectedChips.length}/${maxChips})`
+                  : `홈 핵심지표 (${selectedChips.length}/${maxChips})`}
               </span>
               <button
                 type="button"
-                onClick={resetPinnedIndicators}
+                onClick={isCompareMode ? resetCompareIndicators : resetPinnedIndicators}
                 className="inline-flex cursor-pointer items-center gap-1 font-semibold text-slate-400 hover:text-sky-600 dark:hover:text-sky-400"
               >
                 <RotateCcw className="size-2.5" />
-                기본 4종
+                {isCompareMode ? '기본 6종' : '기본 4종'}
               </button>
             </div>
             <div className="no-scrollbar mt-1.5 flex items-center gap-1.5 overflow-x-auto py-0.5">
-              {pinnedIndicators.map((pin) => (
+              {selectedChips.map((chip) => (
                 <span
-                  key={pin.id}
+                  key={chip.id}
                   className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white py-0.5 pr-1.5 pl-2.5 text-[11px] font-semibold text-slate-700 ring-1 ring-slate-200/90 dark:bg-slate-900 dark:text-slate-200 dark:ring-slate-700"
                 >
+                  {isCompareMode ? (
+                    <span>{chip.label}</span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => selectIndicatorFromDrawer(chip)}
+                      className="cursor-pointer"
+                    >
+                      {chip.label}
+                    </button>
+                  )}
                   <button
                     type="button"
-                    onClick={() => selectIndicatorFromDrawer(pin)}
-                    className="cursor-pointer"
-                  >
-                    {pin.label}
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={`${pin.label} 홈 고정 해제`}
-                    onClick={() => togglePinIndicator(pin)}
+                    aria-label={`${chip.label} 해제`}
+                    onClick={() =>
+                      isCompareMode ? toggleCompareIndicator(chip) : togglePinIndicator(chip)
+                    }
                     className="cursor-pointer rounded-full p-0.5 text-slate-400 hover:text-rose-500"
                   >
                     <X className="size-2.5" />
@@ -253,7 +272,7 @@ export function IndicatorDrawer() {
         )}
 
         {/* Scrollable Indicator List */}
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-1 pb-6">
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-1 pb-4">
           {loadingCatalog && allItems.length <= EXTRA_CURATED_ITEMS.length ? (
             <div className="space-y-2 py-2">
               {[1, 2, 3, 4, 5, 6].map((n) => (
@@ -278,8 +297,16 @@ export function IndicatorDrawer() {
           ) : (
             <div className="space-y-1.5">
               {filteredItems.map((item) => {
+                const pref = {
+                  id: item.id,
+                  label: item.shortTitle,
+                  tblId: item.tblId,
+                  orgId: item.orgId,
+                }
+                const inCompare = isCompareIndicator(item.id)
                 const pinned = isIndicatorPinned(item.id)
-                const isActive = item.id === activeId
+                const isActive = isCompareMode ? inCompare : item.id === activeId
+
                 return (
                   <div
                     key={item.id}
@@ -292,12 +319,7 @@ export function IndicatorDrawer() {
                     <button
                       type="button"
                       onClick={() =>
-                        selectIndicatorFromDrawer({
-                          id: item.id,
-                          label: item.shortTitle,
-                          tblId: item.tblId,
-                          orgId: item.orgId,
-                        })
+                        isCompareMode ? toggleCompareIndicator(pref) : selectIndicatorFromDrawer(pref)
                       }
                       className="min-w-0 flex-1 cursor-pointer text-left"
                     >
@@ -312,31 +334,62 @@ export function IndicatorDrawer() {
                       </div>
                     </button>
 
-                    <button
-                      type="button"
-                      aria-label={pinned ? `${item.shortTitle} 홈 고정 해제` : `${item.shortTitle} 홈 핵심지표 고정`}
-                      onClick={() =>
-                        togglePinIndicator({
-                          id: item.id,
-                          label: item.shortTitle,
-                          tblId: item.tblId,
-                          orgId: item.orgId,
-                        })
-                      }
-                      className={`flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full transition active:scale-90 ${
-                        pinned
-                          ? 'bg-amber-100/90 text-amber-500 dark:bg-amber-950/60 dark:text-amber-400'
-                          : 'bg-white text-slate-400 ring-1 ring-slate-200/80 hover:text-amber-500 dark:bg-slate-900 dark:text-slate-500 dark:ring-slate-700'
-                      }`}
-                    >
-                      <Star className={`size-4 ${pinned ? 'fill-current' : ''}`} />
-                    </button>
+                    {isCompareMode ? (
+                      <button
+                        type="button"
+                        aria-label={inCompare ? `${item.shortTitle} 비교 해제` : `${item.shortTitle} 비교 추가`}
+                        onClick={() => toggleCompareIndicator(pref)}
+                        className={`inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-full px-2.5 text-[11px] font-bold transition active:scale-95 ${
+                          inCompare
+                            ? 'bg-sky-600 text-white'
+                            : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-sky-50 hover:text-sky-700 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-700'
+                        }`}
+                      >
+                        {inCompare ? (
+                          <>
+                            <Check className="size-3.5" />
+                            담김
+                          </>
+                        ) : (
+                          <>
+                            <Plus className="size-3.5" />
+                            추가
+                          </>
+                        )}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        aria-label={pinned ? `${item.shortTitle} 홈 고정 해제` : `${item.shortTitle} 홈 핵심지표 고정`}
+                        onClick={() => togglePinIndicator(pref)}
+                        className={`flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full transition active:scale-90 ${
+                          pinned
+                            ? 'bg-amber-100/90 text-amber-500 dark:bg-amber-950/60 dark:text-amber-400'
+                            : 'bg-white text-slate-400 ring-1 ring-slate-200/80 hover:text-amber-500 dark:bg-slate-900 dark:text-slate-500 dark:ring-slate-700'
+                        }`}
+                      >
+                        <Star className={`size-4 ${pinned ? 'fill-current' : ''}`} />
+                      </button>
+                    )}
                   </div>
                 )
               })}
             </div>
           )}
         </div>
+
+        {/* Sticky Confirm Bar in Compare Mode so users immediately return to their newly added cards */}
+        {isCompareMode && (
+          <div className="shrink-0 border-t border-slate-200/80 bg-white/95 px-4 pt-2.5 pb-5 dark:border-slate-800 dark:bg-slate-900/95">
+            <button
+              type="button"
+              onClick={closeIndicatorDrawer}
+              className="flex h-10 w-full cursor-pointer items-center justify-center rounded-xl bg-sky-600 text-xs font-bold text-white shadow-xs transition hover:bg-sky-700 active:scale-[0.99]"
+            >
+              완료 ({compareIndicators.length}종 비교 보기)
+            </button>
+          </div>
+        )}
       </div>
     </>
   )

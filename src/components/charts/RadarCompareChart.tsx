@@ -69,16 +69,23 @@ export const RadarCompareChart = forwardRef<ChartExportHandle, RadarCompareChart
           textStyle: { color: isDark ? '#f8fafc' : '#0f172a', fontSize: 12 },
         },
         legend: {
-          bottom: 0,
+          bottom: 2,
+          left: 'center',
+          width: '94%',
+          icon: 'circle',
+          itemWidth: 9,
+          itemHeight: 9,
+          itemGap: 10,
           textStyle: { color: isDark ? '#cbd5e1' : '#334155', fontSize: 11 },
         },
         radar: {
-          radius: '62%',
-          center: ['50%', '46%'],
+          radius: '52%',
+          center: ['50%', '41%'],
+          axisNameGap: 8,
           indicator: axes.map((a) => ({ name: a.label, max: a.max || 100 })),
           axisName: {
             color: isDark ? '#cbd5e1' : '#334155',
-            fontSize: 11,
+            fontSize: 10.5,
             fontWeight: 600,
           },
           splitLine: { lineStyle: { color: isDark ? '#334155' : '#cbd5e1' } },
@@ -110,6 +117,6 @@ export const RadarCompareChart = forwardRef<ChartExportHandle, RadarCompareChart
       chart.setOption(option, true)
     }, [axes, entries, theme])
 
-    return <div ref={containerRef} className="h-[285px] w-full" />
+    return <div ref={containerRef} className="h-[325px] w-full" />
   },
 )

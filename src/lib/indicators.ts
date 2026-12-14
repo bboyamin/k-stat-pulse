@@ -12,6 +12,18 @@ export const DEFAULT_PINNED_INDICATORS: PinnedIndicatorPref[] = [
 export const MAX_PINNED_INDICATORS = 8
 export const MIN_PINNED_INDICATORS = 2
 
+export const DEFAULT_COMPARE_INDICATORS: PinnedIndicatorPref[] = [
+  { id: 'population', label: '총인구', tblId: 'DT_1B040A3', orgId: '101' },
+  { id: 'aging_rate', label: '고령화율', tblId: 'DT_1YL20631', orgId: '101' },
+  { id: 'fertility_rate', label: '출산율', tblId: 'DT_1B81A23', orgId: '101' },
+  { id: 'fiscal_independence', label: '재정자립도', tblId: 'DT_1YL20921', orgId: '101' },
+  { id: 'fiscal_autonomy', label: '재정자주도', tblId: 'DT_1YL20891', orgId: '101' },
+  { id: 'single_household', label: '1인가구', tblId: 'DT_1YL21161', orgId: '101' },
+]
+
+export const MAX_COMPARE_INDICATORS = 10
+export const MIN_COMPARE_INDICATORS = 3
+
 export function formatPercentileBadge(rank: number, totalCount: number): {
   text: string
   isTopHalf: boolean

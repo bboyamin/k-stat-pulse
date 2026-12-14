@@ -20,17 +20,9 @@ import {
   formatPeriodLabel,
   formatStatValue,
   INDICATOR_MAP,
+  MIN_COMPARE_INDICATORS,
   SPECIAL_CITY_PRESETS,
 } from '@/lib/indicators'
-
-const BASE_COMPARE_INDICATOR_IDS = [
-  'population',
-  'aging_rate',
-  'fertility_rate',
-  'fiscal_independence',
-  'fiscal_autonomy',
-  'single_household',
-] as const
 
 const BAR_COLORS = ['bg-sky-600', 'bg-violet-600', 'bg-teal-600', 'bg-amber-600', 'bg-rose-600']
 
@@ -41,7 +33,8 @@ export function CompareView() {
     compareCodes,
     setCompareCodes,
     toggleCompareCode,
-    pinnedIndicators,
+    compareIndicators,
+    toggleCompareIndicator,
     indicatorsById,
     loadingIndicators,
     loadIndicator,
@@ -53,19 +46,19 @@ export function CompareView() {
   const radarRef = useRef<ChartExportHandle>(null)
   const [addQuery, setAddQuery] = useState('')
 
-  // Include user's starred core indicators alongside the 6 core benchmark indicators
-  const compareIndicatorIds = useMemo(() => {
-    const ordered = new Set<string>(pinnedIndicators.map((p) => p.id))
-    for (const id of BASE_COMPARE_INDICATOR_IDS) ordered.add(id)
-    return [...ordered]
-  }, [pinnedIndicators])
+  const compareIndicatorIds = useMemo(
+    () => compareIndicators.map((c) => c.id),
+    [compareIndicators],
+  )
 
   useEffect(() => {
-    const missing = compareIndicatorIds.filter((id) => !indicatorsById[id])
+    const missing = compareIndicators.filter((c) => !indicatorsById[c.id])
     if (missing.length > 0) {
-      void Promise.all(missing.map((id) => loadIndicator(id, false)))
+      void Promise.all(
+        missing.map((c) => loadIndicator(c.id, false, { label: c.label, orgId: c.orgId })),
+      )
     }
-  }, [compareIndicatorIds, indicatorsById, loadIndicator])
+  }, [compareIndicators, indicatorsById, loadIndicator])
 
   const selectedRegions = useMemo(() => {
     if (!regionsMeta) return []
@@ -192,7 +185,7 @@ export function CompareView() {
     else toast.error('클립보드 복사에 실패했습니다')
   }
 
-  const primaryEnv = indicatorsById.population
+  const primaryEnv = indicatorsById[compareIndicatorIds[0] ?? 'population']
 
   return (
     <div className="space-y-3.5">
@@ -314,7 +307,11 @@ export function CompareView() {
           title="벤치마킹 실데이터 대기"
           errorDetail={primaryEnv.errorDetail}
           onOpenSettings={() => setActiveTab('pocketbook')}
-          onRetry={() => void Promise.all(compareIndicatorIds.map((id) => loadIndicator(id, true)))}
+          onRetry={() =>
+            void Promise.all(
+              compareIndicators.map((c) => loadIndicator(c.id, true, { label: c.label, orgId: c.orgId })),
+            )
+          }
         />
       )}
 
@@ -326,7 +323,9 @@ export function CompareView() {
           </h3>
           <MetricInfoButton guide={CONCEPT_GUIDES.radar_compare} />
         </div>
-        <p className="mt-0.5 text-[11px] text-slate-400">전국 시군구 대비 0~100 정규화</p>
+        <p className="mt-0.5 text-[11px] text-slate-400">
+          전국 시군구 대비 0~100 정규화 (상위 6개 비교지표 기준)
+        </p>
         <div className="mt-2">
           {radarAxes.length >= 3 ? (
             <RadarCompareChart ref={radarRef} axes={radarAxes} entries={radarEntries} theme={theme} />
@@ -340,21 +339,22 @@ export function CompareView() {
 
       {/* Mobile-Native Per-Indicator Horizontal Comparison Bar Cards + National Rank */}
       <section className="space-y-2.5">
-        <div className="flex items-center justify-between px-0.5">
+        <div className="flex items-center justify-between gap-2 px-0.5">
           <h3 className="text-[13px] font-bold text-slate-900 dark:text-white">
-            지표별 상세 비교 ({compareIndicatorIds.length}종)
+            지표별 상세 비교 ({compareIndicators.length}종)
           </h3>
           <button
             type="button"
-            onClick={() => openIndicatorDrawer('briefing')}
-            className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold text-sky-600 dark:text-sky-400"
+            onClick={() => openIndicatorDrawer('compare')}
+            className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-sky-200 bg-sky-50/90 px-2.5 py-1 text-[11px] font-semibold text-sky-700 transition hover:bg-sky-100 active:scale-95 dark:border-sky-800 dark:bg-sky-950/60 dark:text-sky-300"
           >
             <SlidersHorizontal className="size-3" />
-            비교 지표 추가
+            비교 지표 추가·편집
           </button>
         </div>
 
-        {compareIndicatorIds.map((id) => {
+        {compareIndicators.map((ind) => {
+          const id = ind.id
           const curated = INDICATOR_MAP.get(id)
           const env = indicatorsById[id]
           const list = env?.status === 'live' ? env.data?.sigungus ?? [] : []
@@ -394,13 +394,25 @@ export function CompareView() {
                     })}
                   />
                 </div>
-                <span className="shrink-0 text-[10.5px] text-slate-400 tabular-nums">
-                  {loadingIndicators[id]
-                    ? '불러오는 중…'
-                    : env?.status === 'live'
-                      ? `${mean !== null ? `전국평균 ${formatStatValue(mean, unit, decimals)} · ` : ''}${formatPeriodLabel(env.data?.latestPeriod)}`
-                      : '수신 대기'}
-                </span>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <span className="text-[10.5px] text-slate-400 tabular-nums">
+                    {loadingIndicators[id]
+                      ? '불러오는 중…'
+                      : env?.status === 'live'
+                        ? `${mean !== null ? `전국평균 ${formatStatValue(mean, unit, decimals)} · ` : ''}${formatPeriodLabel(env.data?.latestPeriod)}`
+                        : '수신 대기'}
+                  </span>
+                  {compareIndicators.length > MIN_COMPARE_INDICATORS && (
+                    <button
+                      type="button"
+                      aria-label={`${label} 비교에서 제거`}
+                      onClick={() => toggleCompareIndicator(ind)}
+                      className="flex size-5 cursor-pointer items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-rose-500 dark:hover:bg-slate-800"
+                    >
+                      <X className="size-3" />
+                    </button>
+                  )}
+                </div>
               </div>
 
               <div className="mt-2.5 space-y-2">
